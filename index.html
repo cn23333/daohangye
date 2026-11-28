@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="color-scheme" content="dark light" />
+  <title>新标签页</title>
+  <link rel="stylesheet" href="css/newtab.css?v=20261128a" />
+</head>
+<body>
+  <div id="bg-layer" aria-hidden="true"></div>
+  <div id="bg-overlay" aria-hidden="true"></div>
+
+  <main id="app">
+    <header class="topbar">
+      <div class="top-actions">
+        <button id="btn-settings" class="icon-btn" title="设置" aria-label="设置">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3.2"/>
+            <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 6.1 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 1.7 15a1.7 1.7 0 0 0-1.2-1H.4a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 1.7 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 6 4.6a1.7 1.7 0 0 0 1-.09 1.7 1.7 0 0 0 1-1.56V2.8a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.09a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div id="greeting" class="greeting"></div>
+      <div id="clock" class="clock">--:--</div>
+      <div id="date" class="date"></div>
+      <form id="search-form" class="search" autocomplete="off">
+        <button type="button" id="engine-btn" class="engine-btn" title="选择搜索引擎" aria-label="选择搜索引擎" aria-haspopup="true" aria-expanded="false">
+          <img id="engine-icon" alt="" width="18" height="18" />
+          <svg class="caret" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <input id="search-input" type="text" placeholder="搜索，或输入网址后回车…" spellcheck="false" />
+        <div id="engine-menu" class="engine-menu" hidden>
+          <div id="engine-list" class="engine-list"></div>
+          <div class="engine-menu-foot">
+            <button type="button" id="engine-add">＋ 添加搜索引擎</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section class="shortcuts">
+      <div id="grid" class="grid"></div>
+    </section>
+
+    <footer class="foot">点击右上角 ⚙ 自定义背景 · 点击 + 添加网址 · 拖拽可排序</footer>
+  </main>
+
+  <!-- 添加 / 编辑网址 -->
+  <dialog id="tile-dialog" class="dialog">
+    <form id="tile-form" novalidate>
+      <h3 id="tile-dialog-title">添加网址</h3>
+      <label class="dlg-field">
+        <span>网址</span>
+        <input id="tile-url" type="text" inputmode="url" placeholder="https://example.com" required />
+      </label>
+      <label class="dlg-field">
+        <span>名称 <em>（留空自动使用域名）</em></span>
+        <input id="tile-title" type="text" placeholder="例如：GitHub" />
+      </label>
+      <div class="dlg-actions">
+        <button type="button" id="tile-cancel" class="ghost">取消</button>
+        <button type="submit" id="tile-save" class="primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 添加 / 编辑搜索引擎 -->
+  <dialog id="engine-dialog" class="dialog">
+    <form id="engine-form" novalidate>
+      <h3 id="engine-dialog-title">添加搜索引擎</h3>
+      <label class="dlg-field">
+        <span>名称</span>
+        <input id="engine-name" type="text" placeholder="例如：搜狗" />
+      </label>
+      <label class="dlg-field">
+        <span>搜索地址 <em>（用 %s 代表关键词）</em></span>
+        <input id="engine-url" type="text" placeholder="https://www.sogou.com/web?query=%s" />
+      </label>
+      <p class="dlg-hint">示例：https://www.google.com/search?q=%s</p>
+      <div class="dlg-actions">
+        <button type="button" id="engine-cancel" class="ghost">取消</button>
+        <button type="submit" class="primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 设置抽屉 -->
+  <aside id="settings" class="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <h2>设置</h2>
+      <button id="close-settings" class="icon-btn" title="关闭" aria-label="关闭">✕</button>
+    </div>
+    <div class="drawer-body">
+      <section>
+        <h3>背景</h3>
+        <div class="segmented" id="bg-type">
+          <button type="button" data-type="image">图片</button>
+          <button type="button" data-type="color">纯色</button>
+          <button type="button" data-type="gradient">渐变</button>
+        </div>
+
+        <div class="field" data-when="image">
+          <label class="file-btn">
+            <input id="bg-file" type="file" accept="image/*" hidden />
+            <span>上传本地图片</span>
+          </label>
+          <div class="row">
+            <input id="bg-url" type="text" placeholder="或粘贴图片链接 https://…" />
+            <button type="button" id="bg-url-apply" class="mini">应用</button>
+          </div>
+          <button type="button" id="bg-clear" class="ghost small">清除图片背景</button>
+        </div>
+
+        <div class="field" data-when="color">
+          <input id="bg-color" type="color" />
+        </div>
+
+        <div class="field" data-when="gradient">
+          <div id="gradient-list" class="gradients"></div>
+        </div>
+
+        <label class="slider">模糊
+          <input id="bg-blur" type="range" min="0" max="24" step="1" />
+          <span id="bg-blur-val" class="val">0px</span>
+        </label>
+        <label class="slider">暗化遮罩
+          <input id="bg-dim" type="range" min="0" max="80" step="1" />
+          <span id="bg-dim-val" class="val">15%</span>
+        </label>
+      </section>
+
+      <section>
+        <h3>显示</h3>
+        <label class="check"><input id="opt-clock" type="checkbox" /> 时钟</label>
+        <label class="check"><input id="opt-date" type="checkbox" /> 日期</label>
+        <label class="check"><input id="opt-search" type="checkbox" /> 搜索框</label>
+        <label class="slider">每行列数
+          <input id="opt-cols" type="range" min="3" max="10" step="1" />
+          <span id="opt-cols-val" class="val">6</span>
+        </label>
+      </section>
+
+      <section>
+        <h3>数据</h3>
+        <div class="data-actions">
+          <button type="button" id="export-config" class="ghost small">导出配置</button>
+          <button type="button" id="import-config" class="ghost small">导入配置</button>
+          <input id="import-file" type="file" accept="application/json,.json" hidden />
+        </div>
+        <button type="button" id="reset-all" class="ghost danger small">恢复默认设置</button>
+        <p class="hint">导出会把设置、搜索引擎与已添加的网址保存为 JSON 文件；导入可一次性恢复全部配置。</p>
+
+        <div class="cloud-sync">
+          <label class="sync-label">云同步码
+            <input id="sync-code" type="text" placeholder="自定义同步码，6 位以上字母/数字/_/-" autocomplete="off" spellcheck="false" />
+          </label>
+          <div class="data-actions">
+            <button type="button" id="sync-upload" class="ghost small">上传到云端</button>
+            <button type="button" id="sync-download" class="ghost small">从云端恢复</button>
+          </div>
+          <p class="hint" id="sync-status">换设备或清缓存后，输入同一同步码即可恢复。请记住同步码，任何人知道它都能读写你的配置。</p>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <div id="scrim" class="scrim" hidden></div>
+
+  <template id="tile-tpl">
+    <a class="tile" draggable="true">
+      <span class="tile-icon"><img alt="" loading="eager" decoding="async" /></span>
+      <span class="tile-title"></span>
+      <span class="tile-tools">
+        <button type="button" class="tile-edit" title="编辑" aria-label="编辑">
+          <svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a1.8 1.8 0 0 0 0-2.6l-1.4-1.4a1.8 1.8 0 0 0-2.6 0L4 16v4Z"/><path d="M13.5 6.5 17.5 10.5"/></svg>
+        </button>
+        <button type="button" class="tile-del" title="删除" aria-label="删除">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </span>
+    </a>
+  </template>
+
+  <script src="js/newtab.js?v=20261128a"></script>
+</body>
+</html>

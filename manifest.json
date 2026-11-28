@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "极简新标签页 · 自定义背景",
+  "short_name": "新标签页",
+  "version": "1.0.0",
+  "description": "自定义新标签页背景（本地图片 / 图片链接 / 纯色 / 渐变），添加常用网址并自动抓取站点图标，支持拖拽排序。",
+  "minimum_chrome_version": "104",
+  "chrome_url_overrides": { "newtab": "newtab.html" },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["storage", "unlimitedStorage"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
