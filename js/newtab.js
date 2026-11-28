@@ -45,7 +45,7 @@
   };
 
   const STATE_KEY = 'state';
-  const SYNC_CODE_KEY = 'edge-newtab-sync-code';
+  const SYNC_USER_KEY = 'edge-newtab-sync-user'; // 只记住账号，不保存密码
   const SYNC_META_KEY = 'edge-newtab-sync-meta';
 
   /* ============================== DOM 引用 ============================== */
@@ -873,8 +873,10 @@
     $('#opt-cols').value = String(s.columns || 6);
     $('#opt-cols-val').textContent = String(s.columns || 6);
 
-    const scInput = $('#sync-code');
-    if (scInput && document.activeElement !== scInput) scInput.value = getSyncCode();
+    const userInput = $('#sync-user');
+    if (userInput && document.activeElement !== userInput) userInput.value = getSyncUser();
+    const passInput = $('#sync-pass');
+    if (passInput && document.activeElement !== passInput) passInput.value = syncPassword;
 
     renderGradientSwatches();
   }
@@ -982,15 +984,17 @@
     reader.readAsText(file);
   }
 
-  /* ---------- 云同步（Cloudflare Pages Functions + KV） ---------- */
+  /* ---------- 云同步（Cloudflare Pages Functions + KV，账号 + 密码） ---------- */
 
-  function getSyncCode() {
-    try { return localStorage.getItem(SYNC_CODE_KEY) || ''; } catch (_) { return ''; }
+  let syncPassword = ''; // 密码仅驻留内存，不写入本地存储
+
+  function getSyncUser() {
+    try { return localStorage.getItem(SYNC_USER_KEY) || ''; } catch (_) { return ''; }
   }
-  function setSyncCode(code) {
+  function setSyncUser(user) {
     try {
-      if (code) localStorage.setItem(SYNC_CODE_KEY, code);
-      else localStorage.removeItem(SYNC_CODE_KEY);
+      if (user) localStorage.setItem(SYNC_USER_KEY, user);
+      else localStorage.removeItem(SYNC_USER_KEY);
     } catch (_) {}
   }
   function getSyncMeta() {
@@ -1003,40 +1007,61 @@
     const node = $('#sync-status');
     if (node) node.textContent = text;
   }
-  function validSyncCode(code) {
-    return /^[A-Za-z0-9_-]{6,128}$/.test(code);
+  function validSyncUser(user) {
+    return typeof user === 'string' && user.length >= 3 && user.length <= 64 && !/\s/.test(user);
+  }
+  function validSyncPassword(pass) {
+    return typeof pass === 'string' && pass.length >= 6 && pass.length <= 128;
+  }
+  function readSyncCreds() {
+    const user = ($('#sync-user')?.value || '').trim();
+    const pass = $('#sync-pass')?.value || '';
+    return { user, pass };
   }
 
   async function syncUpload() {
-    const code = ($('#sync-code')?.value || '').trim();
-    if (!validSyncCode(code)) { syncStatus('同步码需 6 位以上，仅字母 / 数字 / _ / -'); return; }
-    setSyncCode(code);
+    const { user, pass } = readSyncCreds();
+    if (!validSyncUser(user)) { syncStatus('账号需 3–64 位，且不含空格'); return; }
+    if (!validSyncPassword(pass)) { syncStatus('密码需 6–128 位'); return; }
+    syncPassword = pass;
+    setSyncUser(user);
     syncStatus('上传中…');
     try {
-      const res = await fetch('api/sync?key=' + encodeURIComponent(code), {
+      const res = await fetch('api/sync?user=' + encodeURIComponent(user), {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ updatedAt: Date.now(), data: state })
+        body: JSON.stringify({ password: pass, updatedAt: Date.now(), data: state })
       });
+      if (res.status === 401) { syncStatus('密码错误，无法覆盖云端已有的账号数据'); return; }
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const out = await res.json();
       const at = Number(out.updatedAt) || Date.now();
-      setSyncMeta({ code, updatedAt: at });
-      syncStatus('已上传到云端（' + new Date(at).toLocaleString() + '）');
-      showToast('已上传到云端');
+      setSyncMeta({ user, updatedAt: at });
+      if (out.registered) {
+        syncStatus('已创建账号并上传（' + new Date(at).toLocaleString() + '）');
+        showToast('账号已创建，数据已上传');
+      } else {
+        syncStatus('已上传到云端（' + new Date(at).toLocaleString() + '）');
+        showToast('已上传到云端');
+      }
     } catch (e) {
       syncStatus('上传失败：' + (e && e.message ? e.message : e));
     }
   }
 
   async function syncDownload() {
-    const code = ($('#sync-code')?.value || '').trim();
-    if (!validSyncCode(code)) { syncStatus('同步码需 6 位以上，仅字母 / 数字 / _ / -'); return; }
-    setSyncCode(code);
+    const { user, pass } = readSyncCreds();
+    if (!validSyncUser(user)) { syncStatus('账号需 3–64 位，且不含空格'); return; }
+    if (!validSyncPassword(pass)) { syncStatus('密码需 6–128 位'); return; }
+    syncPassword = pass;
+    setSyncUser(user);
     syncStatus('读取中…');
     try {
-      const res = await fetch('api/sync?key=' + encodeURIComponent(code), { headers: { accept: 'application/json' } });
-      if (res.status === 404) { syncStatus('云端没有该同步码的备份'); return; }
+      const res = await fetch('api/sync?user=' + encodeURIComponent(user), {
+        headers: { accept: 'application/json', 'x-sync-password': pass }
+      });
+      if (res.status === 401) { syncStatus('密码错误'); return; }
+      if (res.status === 404) { syncStatus('该账号在云端还没有备份'); return; }
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const out = await res.json();
       if (!out || !out.found || !out.data) { syncStatus('云端没有备份'); return; }
@@ -1047,7 +1072,7 @@
       if (engineMenuOpen) closeEngineMenu();
       syncSettingsUI();
       const at = Number(out.updatedAt) || Date.now();
-      setSyncMeta({ code, updatedAt: at });
+      setSyncMeta({ user, updatedAt: at });
       syncStatus('已从云端恢复（' + new Date(at).toLocaleString() + '）');
       showToast('已从云端恢复');
     } catch (e) {
@@ -1157,15 +1182,16 @@
       e.target.value = '';
     });
 
-    // 云同步
+    // 云同步（账号 + 密码）
     $('#sync-upload').addEventListener('click', syncUpload);
     $('#sync-download').addEventListener('click', syncDownload);
-    $('#sync-code').addEventListener('change', (e) => {
-      const code = e.target.value.trim();
-      if (validSyncCode(code)) { setSyncCode(code); syncStatus('已保存同步码，可上传或从云端恢复'); }
-      else if (!code) { setSyncCode(''); syncStatus('已清除本机同步码'); }
-      else { syncStatus('同步码需 6 位以上，仅字母 / 数字 / _ / -'); }
+    $('#sync-user').addEventListener('change', (e) => {
+      const user = e.target.value.trim();
+      if (validSyncUser(user)) { setSyncUser(user); syncStatus('已记住账号，可上传或从云端恢复'); }
+      else if (!user) { setSyncUser(''); syncStatus('已清除本机账号'); }
+      else { syncStatus('账号需 3–64 位，且不含空格'); }
     });
+    $('#sync-pass').addEventListener('input', (e) => { syncPassword = e.target.value; });
 
     // 恢复默认
     $('#reset-all').addEventListener('click', () => {

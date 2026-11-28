@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="color-scheme" content="dark light" />
   <title>新标签页</title>
-  <link rel="stylesheet" href="css/newtab.css?v=20261128a" />
+  <link rel="stylesheet" href="css/newtab.css?v=20261128b" />
 </head>
 <body>
   <div id="bg-layer" aria-hidden="true"></div>
@@ -154,14 +154,17 @@
         <p class="hint">导出会把设置、搜索引擎与已添加的网址保存为 JSON 文件；导入可一次性恢复全部配置。</p>
 
         <div class="cloud-sync">
-          <label class="sync-label">云同步码
-            <input id="sync-code" type="text" placeholder="自定义同步码，6 位以上字母/数字/_/-" autocomplete="off" spellcheck="false" />
+          <label class="sync-label">账号
+            <input id="sync-user" type="text" placeholder="账号，3 位以上，不含空格" autocomplete="username" spellcheck="false" />
+          </label>
+          <label class="sync-label">密码
+            <input id="sync-pass" type="password" placeholder="密码，6 位以上" autocomplete="current-password" />
           </label>
           <div class="data-actions">
             <button type="button" id="sync-upload" class="ghost small">上传到云端</button>
             <button type="button" id="sync-download" class="ghost small">从云端恢复</button>
           </div>
-          <p class="hint" id="sync-status">换设备或清缓存后，输入同一同步码即可恢复。请记住同步码，任何人知道它都能读写你的配置。</p>
+          <p class="hint" id="sync-status">首次「上传到云端」会用此账号 + 密码在云端创建账号；换设备或清缓存后输入同一账号与密码，点「从云端恢复」即可。请牢记账号密码，任何人知道都能读写你的配置。</p>
         </div>
       </section>
     </div>
@@ -184,6 +187,6 @@
     </a>
   </template>
 
-  <script src="js/newtab.js?v=20261128a"></script>
+  <script src="js/newtab.js?v=20261128b"></script>
 </body>
 </html>
