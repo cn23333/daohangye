@@ -1,7 +1,0 @@
-name = "daohangye"
-compatibility_date = "2026-11-27"
-pages_build_output_dir = "."
-
-# KV 绑定（SYNC_KV）请在 Cloudflare Pages 控制台配置：
-# 项目 → Settings → Functions → KV namespace bindings
-# 不要把任何人的 namespace id 提交到仓库。

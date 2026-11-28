@@ -16,13 +16,13 @@
    - KV namespace：选择刚创建的命名空间
 3. 保存后重新部署一次（或再 push 一次），`/api/sync` 即可用。
 
-> 仓库中的 `wrangler.toml` **不写死任何 KV ID**，绑定统一在控制台配置，方便任何人用自己的账号部署。
+> 本仓库**不包含 `wrangler.toml`**，所有 KV 绑定统一在 Cloudflare 控制台配置，方便任何人用自己的账号部署。
 
 ## 三、或者用命令行部署（可选）
 ```bash
 npx wrangler@latest login
 npx wrangler@latest kv namespace create NAV_SYNC
-# 把输出的 id 填入本地 wrangler.toml 的 [[kv_namespaces]]，或改用控制台绑定
+# 然后在控制台把 KV 绑定到 Pages 项目（Variable name: SYNC_KV）
 npx wrangler@latest pages project create daohangye --production-branch=main
 npx wrangler@latest pages deploy . --project-name=daohangye --branch=main
 ```
@@ -50,5 +50,4 @@ js/newtab.js            交互逻辑
 icons/*.png             图标
 functions/api/sync.js   云同步接口（Pages Function）
 _headers                响应头（缓存与安全）
-wrangler.toml           部署配置（不含密钥/ID）
 ```
